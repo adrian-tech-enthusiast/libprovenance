@@ -35,7 +35,7 @@ You need a C compiler, such as `gcc` or `clang`. These libraries come first:
 | Library | Version | What it does here |
 |---|---|---|
 | [liballocator](https://github.com/adrian-tech-enthusiast/liballocator#installation) | [4.2.0](https://github.com/adrian-tech-enthusiast/liballocator/releases/tag/v4.2.0) or later | gives the memory, and lets your program replace where it comes from |
-| [libstr](https://github.com/adrian-tech-enthusiast/libstr#installation) | [6.4.0](https://github.com/adrian-tech-enthusiast/libstr/releases/tag/v6.4.0) or later | takes the text of a record apart, and joins the texts of a file |
+| [libstr](https://github.com/adrian-tech-enthusiast/libstr#installation) | [6.5.0](https://github.com/adrian-tech-enthusiast/libstr/releases/tag/v6.5.0) or later | takes the text of a record apart, and joins the texts of a file |
 | [libsha256](https://github.com/adrian-tech-enthusiast/libsha256#installation) | [4.0.0](https://github.com/adrian-tech-enthusiast/libsha256/releases/tag/v4.0.0) or later | calculates the SHA-256 of a file and of the settings |
 | [libfile](https://github.com/adrian-tech-enthusiast/libfile#installation) | [4.2.1](https://github.com/adrian-tech-enthusiast/libfile/releases/tag/v4.2.1) or later | writes a record so that it appears whole, and reads files |
 
@@ -45,7 +45,7 @@ that uses libprovenance doesn't need them:
 | Library | Version | What it does here |
 |---|---|---|
 | [libnum](https://github.com/adrian-tech-enthusiast/libnum#installation) | [2.2.0](https://github.com/adrian-tech-enthusiast/libnum/releases/tag/v2.2.0) or later | the libraries above need it |
-| [libutf8](https://github.com/adrian-tech-enthusiast/libutf8#installation) | [1.0.1](https://github.com/adrian-tech-enthusiast/libutf8/releases/tag/v1.0.1) or later | the libraries above need it |
+| [libutf8](https://github.com/adrian-tech-enthusiast/libutf8#installation) | [1.0.2](https://github.com/adrian-tech-enthusiast/libutf8/releases/tag/v1.0.2) or later | the libraries above need it |
 
 Only the tests need [libtest](https://github.com/adrian-tech-enthusiast/libtest) and
 [libprng](https://github.com/adrian-tech-enthusiast/libprng), and `.github/build.sh` fetches them.

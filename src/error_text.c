@@ -20,9 +20,9 @@
 
 #include <stdbool.h>
 #include <stddef.h>
-#include <stdio.h>
 #include <file_status_codes.h>
 #include <str_copy.h>
+#include <str_rule_exceptions.h>
 #include "../include/provenance_status_codes.h"
 #include "form.h"
 
@@ -184,7 +184,7 @@ static void write_status(const struct provenance_error *error, char *text_out) {
   }
   char system_words[SYSTEM_WORDS_SIZE];
   file_error_text(FILE_READ_FAILED, error->system_error, NULL, system_words, sizeof(system_words));
-  (void)snprintf(text_out, PROVENANCE_ERROR_TEXT_SIZE, "%s The system says: %s.", sentence, system_words); // It fits.
+  str_format_text(text_out, PROVENANCE_ERROR_TEXT_SIZE, "%s The system says: %s.", sentence, system_words);
 }
 
 /** {@inheritdoc} */
@@ -200,10 +200,10 @@ void provenance_error_text(const struct provenance_error *error, char text_out[s
   }
   const struct part_words *words = &words_of_parts[error->part];
   if (error->line > 0) {
-    (void)snprintf(text_out, PROVENANCE_ERROR_TEXT_SIZE, "The reading stopped at line %zu of the file: %s is missing or wrong.", error->line, words->line); // It fits.
+    str_format_text(text_out, PROVENANCE_ERROR_TEXT_SIZE, "The reading stopped at line %zu of the file: %s is missing or wrong.", error->line, words->line);
   } else if (words->behind_number != NULL) {
-    (void)snprintf(text_out, PROVENANCE_ERROR_TEXT_SIZE, "%s %zu%s, counted from 1, %s.", words->name, error->place + 1, words->behind_number, mistake); // It fits.
+    str_format_text(text_out, PROVENANCE_ERROR_TEXT_SIZE, "%s %zu%s, counted from 1, %s.", words->name, error->place + 1, words->behind_number, mistake);
   } else {
-    (void)snprintf(text_out, PROVENANCE_ERROR_TEXT_SIZE, "%s %s.", words->name, mistake); // It fits.
+    str_format_text(text_out, PROVENANCE_ERROR_TEXT_SIZE, "%s %s.", words->name, mistake);
   }
 }
