@@ -273,13 +273,13 @@ static size_t check_wrong_requests(struct provenance_files *files) {
   is_right = refuses(files, &request, &unreadable);
   failure_count += unit_test_report("provenance_files_read()", "a file that can't be read", is_right);
 
-  const struct provenance_error wrong_call = {.status = PROVENANCE_BAD_ARGUMENT, .part = PROVENANCE_PART_FILE};
+  const struct provenance_error wrong_call = {.status = PROVENANCE_BAD_ARGUMENT, .part = PROVENANCE_PART_GIVEN_FILE};
   request.path = NULL;
   is_right = refuses(files, &request, &wrong_call);
   failure_count += unit_test_report("provenance_files_read()", "no path", is_right);
   is_right = refuses(files, NULL, &wrong_call);
   failure_count += unit_test_report("provenance_files_read()", "no request", is_right);
-  const struct provenance_error wrong_form = {.status = PROVENANCE_WRONG_FORM, .part = PROVENANCE_PART_FILE};
+  const struct provenance_error wrong_form = {.status = PROVENANCE_WRONG_FORM, .part = PROVENANCE_PART_GIVEN_FILE};
   request = (struct provenance_request){.path = PRICES_PATH, .role = "a (b)", .reader = count_bytes, .context = &job};
   is_right = refuses(files, &request, &wrong_form);
   failure_count += unit_test_report("provenance_files_read()", "a role with a bracket", is_right);

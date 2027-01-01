@@ -115,7 +115,7 @@ static size_t check_second_adds(struct provenance_files *files) {
   status = provenance_files_add(files, &other, &error);
   failure_count += test_errors_report("provenance_files_add()", "the same path with other contents", status, &error, &changed);
   for (size_t i = 0; i < sizeof(refused_files) / sizeof(refused_files[0]); i++) {
-    const struct provenance_error expected = {.status = refused_files[i].status, .part = PROVENANCE_PART_FILE};
+    const struct provenance_error expected = {.status = refused_files[i].status, .part = PROVENANCE_PART_GIVEN_FILE};
     unit_test_begin_case(refused_files[i].name);
     error = test_errors_spoil();
     status = provenance_files_add(files, &refused_files[i].file, &error);
@@ -125,7 +125,7 @@ static size_t check_second_adds(struct provenance_files *files) {
     failure_count += test_errors_report("provenance_files_add()", "the same reason without a list", status, &error, &expected);
   }
   unit_test_end_case();
-  const struct provenance_error wrong_call = {.status = PROVENANCE_BAD_ARGUMENT, .part = PROVENANCE_PART_FILE};
+  const struct provenance_error wrong_call = {.status = PROVENANCE_BAD_ARGUMENT, .part = PROVENANCE_PART_GIVEN_FILE};
   error = test_errors_spoil();
   status = provenance_files_add(files, NULL, &error);
   return failure_count + test_errors_report("provenance_files_add()", "no file", status, &error, &wrong_call);
@@ -189,7 +189,7 @@ static size_t test_adding_texts(void) {
   error = test_errors_spoil();
   status = provenance_files_add_text(files, &file, "{ }\n", &error);
   failure_count += test_errors_report("provenance_files_add_text()", "another text", status, &error, &changed);
-  const struct provenance_error wrong_call = {.status = PROVENANCE_BAD_ARGUMENT, .part = PROVENANCE_PART_FILE};
+  const struct provenance_error wrong_call = {.status = PROVENANCE_BAD_ARGUMENT, .part = PROVENANCE_PART_GIVEN_FILE};
   error = test_errors_spoil();
   status = provenance_files_add_text(files, &file, NULL, &error);
   failure_count += test_errors_report("provenance_files_add_text()", "no text", status, &error, &wrong_call);

@@ -15,11 +15,10 @@
 
 /**
  * @file status_codes.c
- * @brief The sentence for each status, and the word for each part of a record.
+ * @brief The sentence for each status.
  */
 
 #include "../include/provenance_status_codes.h"
-#include "form.h"
 
 /** {@inheritdoc} */
 const char* provenance_status_text(enum provenance_status status) {
@@ -52,28 +51,5 @@ const char* provenance_status_text(enum provenance_status status) {
       return "The record is written, but the name of its file may not be on the disk.";
     default:
       return "This number is no status of libprovenance.";
-  }
-}
-
-/** {@inheritdoc} */
-const char* provenance_part_name(enum provenance_part part) {
-  switch (part) {
-    case PROVENANCE_PART_COMMAND:
-      return NAME_COMMAND;
-    case PROVENANCE_PART_COMMIT:
-      return NAME_COMMIT;
-    case PROVENANCE_PART_CODE_VERSION:
-      return NAME_CODE_VERSION;
-    case PROVENANCE_PART_SETTINGS_SHA256:
-      return NAME_SETTINGS_SHA256;
-    case PROVENANCE_PART_LINE:
-      return "line";
-    case PROVENANCE_PART_FILE:
-      return NAME_FILE;
-    case PROVENANCE_PART_SETTINGS:
-      return NAME_SETTINGS;
-    case PROVENANCE_PART_NONE:
-    default:
-      return "";
   }
 }

@@ -185,7 +185,7 @@ static const struct provenance_file* find_path(const struct provenance_files *fi
 enum provenance_status provenance_files_add(struct provenance_files *files, const struct provenance_file *file, struct provenance_error *error) {
   enum provenance_status status = (file != NULL) ? provenance_internal_check_file(file) : PROVENANCE_BAD_ARGUMENT;
   if (status != PROVENANCE_OK) {
-    return provenance_internal_report(error, (struct provenance_error){.status = status, .part = PROVENANCE_PART_FILE});
+    return provenance_internal_report(error, (struct provenance_error){.status = status, .part = PROVENANCE_PART_GIVEN_FILE});
   }
   if (files == NULL) {
     return provenance_internal_report(error, (struct provenance_error){.status = PROVENANCE_OK});
@@ -204,7 +204,7 @@ enum provenance_status provenance_files_add(struct provenance_files *files, cons
 /** {@inheritdoc} */
 enum provenance_status provenance_files_add_text(struct provenance_files *files, const struct provenance_file *file, const char *text, struct provenance_error *error) {
   if (file == NULL || text == NULL) {
-    return provenance_internal_report(error, (struct provenance_error){.status = PROVENANCE_BAD_ARGUMENT, .part = PROVENANCE_PART_FILE});
+    return provenance_internal_report(error, (struct provenance_error){.status = PROVENANCE_BAD_ARGUMENT, .part = PROVENANCE_PART_GIVEN_FILE});
   }
   char sha256[SHA256_HEX_SIZE];
   provenance_internal_hash_text(text, sha256);
@@ -320,7 +320,7 @@ static enum provenance_status check_kind(const char *path, struct provenance_err
 enum provenance_status provenance_files_read(struct provenance_files *files, const struct provenance_request *request, struct provenance_error *error) {
   enum provenance_status status = (request != NULL) ? provenance_internal_check_place(request->path, request->role) : PROVENANCE_BAD_ARGUMENT;
   if (status != PROVENANCE_OK) {
-    return provenance_internal_report(error, (struct provenance_error){.status = status, .part = PROVENANCE_PART_FILE});
+    return provenance_internal_report(error, (struct provenance_error){.status = status, .part = PROVENANCE_PART_GIVEN_FILE});
   }
   status = check_kind(request->path, error);
   if (status != PROVENANCE_OK) {

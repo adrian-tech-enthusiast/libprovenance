@@ -15,14 +15,20 @@
 
 /**
  * @file provenance_status_codes.h
- * @brief All answers of libprovenance: how a call ended, where the reason stands, and a sentence
- *   for each status.
+ * @brief All answers of libprovenance: how a call ended, the error with its place and its sentence,
+ *   and a sentence for each status.
  */
 
 #ifndef PROVENANCE_STATUS_CODES_H
 #define PROVENANCE_STATUS_CODES_H
 
 #include <stddef.h>
+
+/**
+ * The room for the sentence of an error, with its closing zero byte: what provenance_error_text()
+ * writes.
+ */
+#define PROVENANCE_ERROR_TEXT_SIZE 384
 
 /**
  * How a call ended.
@@ -139,7 +145,7 @@ enum provenance_part {
   PROVENANCE_PART_LINE,
 
   /**
-   * A file: its path, its role, its SHA-256 or its note.
+   * A file of the record: its path, its role, its SHA-256 or its note.
    */
   PROVENANCE_PART_FILE,
 
@@ -147,6 +153,11 @@ enum provenance_part {
    * The text of the settings, or the line in front of it.
    */
   PROVENANCE_PART_SETTINGS,
+
+  /**
+   * The file that a call for a list of files got, before it is one of a record.
+   */
+  PROVENANCE_PART_GIVEN_FILE,
 };
 
 /**
@@ -156,8 +167,7 @@ enum provenance_part {
 struct provenance_error {
 
   /**
-   * The status that the call gave. The struct has no sentence: provenance_status_text() and
-   * provenance_part_name() give the words for one.
+   * The status that the call gave. provenance_error_text() writes the sentence.
    *
    * @var enum provenance_status status.
    */
@@ -209,19 +219,17 @@ struct provenance_error {
 const char* provenance_status_text(enum provenance_status status);
 
 /**
- * Give the word for a part of a record, for a message: "command", "commit", "code_version",
- * "config_sha256", "line", "input" or "config".
+ * Write the whole sentence of an error, such as "Text 3 of the command line, counted from 1, has a
+ * line break." or "A file can't be read. The system says: Permission denied.". A program gives it
+ * to its log as it is, behind the path that the call had.
  *
- * These are the names that the lines have in the file, but for a line of the program's own, which
- * has the name that the program gave it.
+ * What the system says is in the language that the program has set.
  *
- * @param enum provenance_part part
- *   The part.
- *
- * @return const char*
- *   The word. It is a constant, so nobody frees it. The empty text for PROVENANCE_PART_NONE and
- *   for a number that is no part.
+ * @param const struct provenance_error *error
+ *   The error. NULL, and an error without a refusal, give the empty text.
+ * @param char text_out[static PROVENANCE_ERROR_TEXT_SIZE]
+ *   Receives the sentence, which always fits and ends with a zero byte.
  */
-const char* provenance_part_name(enum provenance_part part);
+void provenance_error_text(const struct provenance_error *error, char text_out[static PROVENANCE_ERROR_TEXT_SIZE]);
 
 #endif // PROVENANCE_STATUS_CODES_H

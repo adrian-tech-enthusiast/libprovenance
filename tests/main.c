@@ -24,6 +24,7 @@
 #include "build_unit_tests.h"
 #include "check_unit_tests.h"
 #include "damage_unit_tests.h"
+#include "error_text_unit_tests.h"
 #include "files_unit_tests.h"
 #include "memory_unit_tests.h"
 #include "random_unit_tests.h"
@@ -46,6 +47,7 @@ static const struct unit_test_group groups[] = {
   {"a file that is hashed while it is read", run_read_file_unit_tests, "build"},
   {"what a program was built from", run_build_unit_tests, NULL},
   {"the sentences", run_status_unit_tests, NULL},
+  {"the sentence of an error", run_error_text_unit_tests, NULL},
   {"missing memory", run_memory_unit_tests, "build"},
 };
 

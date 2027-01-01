@@ -22,7 +22,8 @@ one of them again.
 - **Nothing that can't be read back:** a line break in an argument or a bracket in a role is refused
   before anything is written. `provenance_check_record()` asks before the work of hours begins.
 - **Strict reading:** a file that ends in the middle of a line is refused, and so are settings that
-  are cut off or changed. The error has the line and the part.
+  are cut off or changed. `provenance_error_text()` says in one sentence which line it is, and what
+  is missing there.
 - **The same facts, the same bytes:** no time is written. A record that was read and is written
   again gives the same file.
 - **Nothing hidden:** the library prints nothing, and keeps nothing between two calls.
@@ -136,11 +137,16 @@ static enum provenance_status run(struct provenance_files *files, int argc, char
 
 int main(int argc, char **argv) {
   struct provenance_files *files = provenance_files_create();
+  if (files == NULL) {
+    fprintf(stderr, "Error: there is no memory for the list of files.\n");
+    return EXIT_FAILURE;
+  }
   struct provenance_error error;
   enum provenance_status status = run(files, argc, argv, &error);
   provenance_files_destroy(&files);
   if (status != PROVENANCE_OK) {
-    const char *reason = provenance_status_text(status);
+    char reason[PROVENANCE_ERROR_TEXT_SIZE];
+    provenance_error_text(&error, reason);
     fprintf(stderr, "Error: %s\n", reason);
     return EXIT_FAILURE;
   }
@@ -180,9 +186,9 @@ int main(void) {
   struct provenance_error error;
   enum provenance_status status = provenance_read("prices.provenance.txt", 1000000, &reading, &error);
   if (status != PROVENANCE_OK) {
-    const char *reason = provenance_status_text(status);
-    const char *part = provenance_part_name(error.part);
-    fprintf(stderr, "Error: %s Line %zu, part '%s'.\n", reason, error.line, part);
+    char reason[PROVENANCE_ERROR_TEXT_SIZE];
+    provenance_error_text(&error, reason);
+    fprintf(stderr, "Error: prices.provenance.txt: %s\n", reason);
     return EXIT_FAILURE;
   }
   const struct provenance_record *record = provenance_reading_record(reading);
@@ -278,7 +284,7 @@ And these ones answer questions:
 |---|---|
 | `bool provenance_is_built_from(const char *commit, const char *tag)` | tells whether a program was built from a tag, with no file changed |
 | `const char* provenance_status_text(enum provenance_status status)` | gives the sentence for a status |
-| `const char* provenance_part_name(enum provenance_part part)` | gives the word for the part of a record that an error is about |
+| `void provenance_error_text(const struct provenance_error *error, char text_out[static PROVENANCE_ERROR_TEXT_SIZE])` | writes the whole sentence of an error: what is wrong, and where |
 
 Each call that can fail gives an `enum provenance_status`, and fills a `struct provenance_error`
 when it gets one: the part of the record, which one of several it is, the line of the file, and the
@@ -291,7 +297,8 @@ Each file of `src/` is one part, and each one calls only those above it:
 
 | File | What it does |
 |---|---|
-| `status_codes.c` | has the sentence of each status and the word of each part |
+| `status_codes.c` | has the sentence of each status |
+| `error_text.c` | writes the whole sentence of an error |
 | `build.c` | looks for a tag in the text of a commit |
 | `error.c` | fills the error of a call, and says what an answer of libfile means here |
 | `form.c` | knows what each text of a record may hold |
