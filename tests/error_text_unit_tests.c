@@ -103,7 +103,7 @@ static const struct text_case text_cases[] = {
   {"a name that may not be on the disk", {.status = PROVENANCE_NAME_NOT_SYNCED, .system_error = EIO}, "the record is written, but the name of its file may not be on the disk. The system says: Input/output error."},
   {"a missing file", {.status = PROVENANCE_MISSING, .system_error = ENOENT}, "there is no such file or folder."},
   {"a pipe", {.status = PROVENANCE_WRONG_KIND, .system_error = EINVAL}, "the path leads to a folder, a pipe or a device, and not to a file."},
-  {"a wrong call without a part", {.status = PROVENANCE_BAD_ARGUMENT}, "an argument of the call is wrong."},
+  {"a wrong call without a part", {.status = PROVENANCE_BAD_ARGUMENT}, "the call is wrong: a pointer is NULL, a limit is 0, or a value is none of its enum."},
   {"no memory", {.status = PROVENANCE_NO_MEMORY}, "there is not enough memory."},
   {"a file that changed", {.status = PROVENANCE_FILE_CHANGED}, "a file has changed since it was read."},
   {"a number that is no part", {.status = PROVENANCE_WRONG_FORM, .part = (enum provenance_part)PART_COUNT}, "a text doesn't have the form that a record needs."},
