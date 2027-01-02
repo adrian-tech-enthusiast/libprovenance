@@ -29,6 +29,8 @@
  * What holds for all of them:
  *
  * - The library prints nothing. A call that fails says why with its status and its error.
+ * - It keeps nothing between two calls. So several threads can use it at the same time, each with a
+ *   record and a list of its own.
  * - Every block that it gives comes from liballocator, and goes back through the destroy function
  *   of its object.
  * - After a refusal, what the caller gave is as it was.

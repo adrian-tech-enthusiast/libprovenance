@@ -26,7 +26,8 @@ one of them again.
   is missing there.
 - **The same facts, the same bytes:** no time is written. A record that was read and is written
   again gives the same file.
-- **Nothing hidden:** the library prints nothing, and keeps nothing between two calls.
+- **Nothing hidden:** the library prints nothing, and keeps nothing between two calls. So several
+  threads can use it at the same time, each with a record and a list of its own.
 
 ## Requirements
 
