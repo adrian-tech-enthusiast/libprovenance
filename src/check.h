@@ -32,8 +32,11 @@
  *   The text, without its zero byte.
  * @param char *sha256_out
  *   Receives the digits. It has SHA256_HEX_SIZE bytes.
+ *
+ * @return enum provenance_status
+ *   PROVENANCE_OK, or PROVENANCE_TOO_LARGE for more bytes than a SHA-256 takes: 2^61.
  */
-void provenance_internal_hash_text(const char *text, char *sha256_out);
+enum provenance_status provenance_internal_hash_text(const char *text, char *sha256_out);
 
 /**
  * Check that a record can be written, as provenance_check_record() says it.

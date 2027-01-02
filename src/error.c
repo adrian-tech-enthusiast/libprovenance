@@ -15,11 +15,14 @@
 
 /**
  * @file error.c
- * @brief Fill the error of a caller, and say what an answer of libfile means here.
+ * @brief Fill the error of a caller, say what an answer of libfile means here, and refuse a path
+ *   that leads to no file.
  */
 
+#include <errno.h>
 #include <stdbool.h>
 #include <stddef.h>
+#include <file_place.h>
 #include "error.h"
 
 /**
@@ -83,4 +86,14 @@ enum provenance_status provenance_internal_report_file(struct provenance_error *
     }
   }
   return provenance_internal_report(error, report);
+}
+
+/** {@inheritdoc} */
+enum provenance_status provenance_internal_check_kind(const char *path, struct provenance_error *error) {
+  enum file_kind kind = file_find_kind(path, NULL);
+  if (kind != FILE_KIND_FOLDER && kind != FILE_KIND_OTHER) {
+    return PROVENANCE_OK;
+  }
+  int system_error = (kind == FILE_KIND_FOLDER) ? EISDIR : EINVAL;
+  return provenance_internal_report(error, (struct provenance_error){.status = PROVENANCE_WRONG_KIND, .system_error = system_error});
 }

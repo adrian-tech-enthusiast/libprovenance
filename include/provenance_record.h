@@ -154,7 +154,7 @@ struct provenance_record {
 
   /**
    * The lines of the program's own, in the order in which they are written. NULL with a count
-   * of 0.
+   * of 0. Two of them may have the same name, and provenance_find_value() gives the first.
    *
    * @var const struct provenance_line *lines.
    */
@@ -291,14 +291,15 @@ enum provenance_status provenance_write_text(const struct provenance_record *rec
  *   NULL when the answer isn't PROVENANCE_OK.
  * @param struct provenance_error *error
  *   Receives the reason: the line at which the reading stopped and the part that it expected
- *   there, or the system's number. It may be NULL.
+ *   there, or the system's number. For settings that don't have the SHA-256 of their file, it is
+ *   PROVENANCE_PART_SETTINGS without a line. It may be NULL.
  *
  * @return enum provenance_status
- *   PROVENANCE_OK for a record. PROVENANCE_WRONG_FORM when a line is missing or has another form.
- *   PROVENANCE_MISSING when nothing stands at the path, PROVENANCE_WRONG_KIND for a folder,
- *   PROVENANCE_TOO_LARGE for a file above the limit, PROVENANCE_READ_FAILED when the system
- *   refuses, PROVENANCE_NO_MEMORY, and PROVENANCE_BAD_ARGUMENT for a pointer that is NULL and for a
- *   limit of 0.
+ *   PROVENANCE_OK for a record. PROVENANCE_WRONG_FORM when a line is missing or has another form,
+ *   and when the settings or their SHA-256 were changed. PROVENANCE_MISSING when nothing stands at
+ *   the path, PROVENANCE_WRONG_KIND for a folder, a pipe or a device, PROVENANCE_TOO_LARGE for a
+ *   file above the limit, PROVENANCE_READ_FAILED when the system refuses, PROVENANCE_NO_MEMORY, and
+ *   PROVENANCE_BAD_ARGUMENT for a pointer that is NULL and for a limit of 0.
  */
 enum provenance_status provenance_read(const char *path, size_t max_length, struct provenance_reading **reading_out, struct provenance_error *error);
 

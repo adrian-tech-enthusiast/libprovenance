@@ -34,6 +34,7 @@
 #include <test.h>
 #include <test_files.h>
 #include "../include/provenance_files.h"
+#include "planned_close.h"
 #include "planned_seek.h"
 #include "read_file_unit_tests.h"
 #include "test_errors.h"
@@ -215,7 +216,7 @@ static enum provenance_status break_stream(FILE *stream, void *context) {
  * The readers.
  */
 static const struct wrong_reader wrong_readers[] = {
-  {"a reader that overlooks a failed read", overlook_failure, {.status = PROVENANCE_CALLBACK_FAILED}},
+  {"a reader that overlooks a failed read", overlook_failure, {.status = PROVENANCE_READ_FAILED}},
   {"a line that is added meanwhile", add_line, {.status = PROVENANCE_FILE_CHANGED}},
   {"a file that can't be read a second time", break_stream, {.status = PROVENANCE_READ_FAILED, .system_error = EIO}},
 };
@@ -337,6 +338,30 @@ static size_t check_failed_seeks(struct provenance_files *files) {
 }
 
 /**
+ * Let the closing of the file fail, behind a reading that worked and behind one that was refused.
+ * The first reason counts.
+ *
+ * @param struct provenance_files *files
+ *   An empty list.
+ *
+ * @return size_t
+ *   How many checks failed.
+ */
+static size_t check_failed_close(struct provenance_files *files) {
+  struct reader_job job = {.status = PROVENANCE_OK};
+  const struct provenance_request request = {.path = PRICES_PATH, .role = "training", .reader = count_bytes, .context = &job};
+  const struct provenance_error not_closed = {.status = PROVENANCE_READ_FAILED, .system_error = EIO};
+  plan_failed_close(EIO);
+  bool is_right = refuses(files, &request, &not_closed);
+  size_t failure_count = unit_test_report("provenance_files_read()", "a file that can't be closed", is_right);
+  const struct provenance_error failed = {.status = PROVENANCE_CALLBACK_FAILED};
+  job.status = PROVENANCE_MISSING;
+  plan_failed_close(EIO);
+  is_right = refuses(files, &request, &failed);
+  return failure_count + unit_test_report("provenance_files_read()", "a reader that fails, and a file that can't be closed", is_right);
+}
+
+/**
  * Read a file in the right way, and look at the list.
  *
  * @param struct provenance_files *files
@@ -390,6 +415,7 @@ size_t run_read_file_unit_tests(void) {
   failure_count += check_wrong_requests(files);
   failure_count += check_wrong_readers(files);
   failure_count += check_failed_seeks(files);
+  failure_count += check_failed_close(files);
   failure_count += check_reading(files);
   provenance_files_destroy(&files);
   return failure_count + (remove(PRICES_PATH) != 0);

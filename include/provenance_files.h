@@ -34,6 +34,9 @@
 /**
  * The files of a run, in the order in which they were added. Its fields are for the library
  * alone.
+ *
+ * The list has no lock. Several threads can have a list each, and two that share one need a lock of
+ * the program around each call.
  */
 struct provenance_files;
 
@@ -107,9 +110,12 @@ void provenance_files_destroy(struct provenance_files **files);
  * Read a file with a function of the caller, and put it into a list.
  *
  * The file is opened once. It is hashed, read by the reader, and hashed again. A file that has
- * changed in between is refused, and so is a pipe or a device, which can't be read a second time. A
- * reader that overlooks a failed read counts as one that failed.
+ * changed in between is refused, and so is a pipe or a device, which can't be read a second time.
  * It goes into the list as provenance_files_add() puts it there, without a note.
+ *
+ * One change stays unnoticed: the stream keeps the block that it read last, so a reader that stops
+ * in the first block of a file doesn't see that this block has changed since, and neither does the
+ * second hash. The SHA-256 is right all the same: it is the one of the bytes that the reader got.
  *
  * @param struct provenance_files *files
  *   The list, or NULL when nobody asks for it: the file is read and checked in the same way.
@@ -123,7 +129,8 @@ void provenance_files_destroy(struct provenance_files **files);
  *   stands at the path: the reader wasn't called, and the list is as it was. PROVENANCE_WRONG_KIND
  *   for a folder, a pipe or a device. PROVENANCE_CALLBACK_FAILED when the reader gave another
  *   status than PROVENANCE_OK. PROVENANCE_FILE_CHANGED when the file changed while it was read, or
- *   the list has its path with other contents. PROVENANCE_READ_FAILED when the system refuses,
+ *   the list has its path with other contents. PROVENANCE_READ_FAILED when the system refuses, and
+ *   when a read of the reader failed and the reader gave PROVENANCE_OK all the same.
  *   PROVENANCE_WRONG_FORM for a path or a role that a record can't hold, PROVENANCE_NO_MEMORY, and
  *   PROVENANCE_BAD_ARGUMENT for a request, a path or a role that is NULL. After every answer but
  *   PROVENANCE_OK the list is as it was, and what the reader has read must be thrown away.

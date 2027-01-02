@@ -20,6 +20,9 @@
  * The build of a program writes the commit as "hash", then "-dirty" when a file was changed, then
  * "+" and the tags of the commit with a comma between them: "3f2a91c0+v1.2.0", or
  * "3f2a91c0-dirty+v1.2.0,stable".
+ *
+ * git allows a comma in the name of a tag. Such a tag is read as two: "rel,2" has the tag "rel"
+ * too. So a release has a tag without one.
  */
 
 #ifndef PROVENANCE_BUILD_H
