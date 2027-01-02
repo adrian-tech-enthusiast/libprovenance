@@ -277,7 +277,7 @@ Each function is described in its header. These ones write and read a record:
 |---|---|
 | `enum provenance_status provenance_check_record(const struct provenance_record *record, struct provenance_error *error)` | tells whether a record can be written, before the work begins |
 | `enum provenance_status provenance_write(const struct provenance_record *record, const char *path, enum file_sync sync, struct provenance_error *error)` | writes a record to a file, which appears whole or not at all |
-| `enum provenance_status provenance_write_text(const struct provenance_record *record, FILE *stream, struct provenance_error *error)` | writes the same bytes to an open stream |
+| `enum provenance_status provenance_write_text(const struct provenance_record *record, FILE *stream, struct provenance_error *error)` | writes the same bytes to an open stream, and says when the stream didn't take them |
 | `enum provenance_status provenance_read(const char *path, size_t max_length, struct provenance_reading **reading_out, struct provenance_error *error)` | reads a record |
 | `const struct provenance_record* provenance_reading_record(const struct provenance_reading *reading)` | gives the record that was read |
 | `const char* provenance_find_value(const struct provenance_record *record, const char *name)` | gives the value of a line of your own |

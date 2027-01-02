@@ -256,20 +256,23 @@ enum provenance_status provenance_write(const struct provenance_record *record, 
 /**
  * Write a record to an open stream, for a program that writes its files in a way of its own.
  *
- * It writes the same bytes as provenance_write(). It doesn't close the stream, and doesn't look
- * at its writes: whoever closes the stream finds a write that failed.
+ * It writes the same bytes as provenance_write(), and doesn't close the stream. A stream keeps the
+ * last part of its text for a while, so a full disk can show only when the program calls fflush()
+ * or fclose(). Look at their answer too.
  *
  * @param const struct provenance_record *record
  *   The record. It has to pass provenance_check_record(), and nothing is written when it doesn't.
  * @param FILE *stream
  *   The stream.
  * @param struct provenance_error *error
- *   Receives the reason. It may be NULL.
+ *   Receives the reason, and the system's number for a write that failed. It may be NULL.
  *
  * @return enum provenance_status
- *   PROVENANCE_OK when the record was given to the stream. What provenance_check_record() gives
- *   for a record that can't be written, and PROVENANCE_BAD_ARGUMENT for a stream that is NULL or
- *   was set to wide characters.
+ *   PROVENANCE_OK when the stream took the record. What provenance_check_record() gives for a
+ *   record that can't be written, and PROVENANCE_BAD_ARGUMENT for a stream that is NULL or was set
+ *   to wide characters. PROVENANCE_WRITE_FAILED when the stream didn't take all of the record. It
+ *   is the answer for an earlier read or write on the stream that failed, too: nothing is written
+ *   then, and the system's number is 0.
  */
 enum provenance_status provenance_write_text(const struct provenance_record *record, FILE *stream, struct provenance_error *error);
 

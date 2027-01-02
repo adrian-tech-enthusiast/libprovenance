@@ -18,6 +18,7 @@
  * @brief Write a record: one line for each fact, and the text of the settings at the end.
  */
 
+#include <errno.h>
 #include <stddef.h>
 #include <stdio.h>
 #include <file_draft.h>
@@ -185,6 +186,14 @@ enum provenance_status provenance_write_text(const struct provenance_record *rec
   if (stream == NULL || file_is_wide_stream(stream)) {
     return provenance_internal_report(error, (struct provenance_error){.status = PROVENANCE_BAD_ARGUMENT});
   }
+
+  // After a write that failed, the stream can end with a part of a line.
+  if (ferror(stream) != 0) {
+    return provenance_internal_report(error, (struct provenance_error){.status = PROVENANCE_WRITE_FAILED});
+  }
   write_record(stream, &checked);
+  if (ferror(stream) != 0) {
+    return provenance_internal_report(error, (struct provenance_error){.status = PROVENANCE_WRITE_FAILED, .system_error = errno});
+  }
   return PROVENANCE_OK;
 }
