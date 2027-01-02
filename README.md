@@ -35,7 +35,7 @@ You need a C compiler, such as `gcc` or `clang`. These libraries come first:
 | Library | Version | What it does here |
 |---|---|---|
 | [liballocator](https://github.com/adrian-tech-enthusiast/liballocator#installation) | [4.2.2](https://github.com/adrian-tech-enthusiast/liballocator/releases/tag/v4.2.2) or later | gives the memory, and lets your program replace where it comes from |
-| [libstr](https://github.com/adrian-tech-enthusiast/libstr#installation) | [6.5.1](https://github.com/adrian-tech-enthusiast/libstr/releases/tag/v6.5.1) or later | takes the text of a record apart, and joins the texts of a file |
+| [libstr](https://github.com/adrian-tech-enthusiast/libstr#installation) | [6.6.0](https://github.com/adrian-tech-enthusiast/libstr/releases/tag/v6.6.0) or later | takes the text of a record apart, and joins the texts of a file |
 | [libsha256](https://github.com/adrian-tech-enthusiast/libsha256#installation) | [4.0.1](https://github.com/adrian-tech-enthusiast/libsha256/releases/tag/v4.0.1) or later | calculates the SHA-256 of a file and of the settings |
 | [libfile](https://github.com/adrian-tech-enthusiast/libfile#installation) | [4.3.1](https://github.com/adrian-tech-enthusiast/libfile/releases/tag/v4.3.1) or later | writes a record so that it appears whole, and reads files |
 
@@ -54,12 +54,12 @@ Only the tests need [libtest](https://github.com/adrian-tech-enthusiast/libtest)
 
 The newest version is on the [releases
 page](https://github.com/adrian-tech-enthusiast/libprovenance/releases). After the four libraries
-above, these commands install version 1.0.2:
+above, these commands install version 1.1.0:
 
 1. Download the library and its headers:
 
    ```bash
-   VERSION=v1.0.2
+   VERSION=v1.1.0
    sudo curl -fL https://github.com/adrian-tech-enthusiast/libprovenance/releases/download/$VERSION/libprovenance.so.1 -o /usr/local/lib/libprovenance.so.1
    sudo ln -sf libprovenance.so.1 /usr/local/lib/libprovenance.so
    for header in provenance provenance_build provenance_files provenance_record provenance_status_codes; do
