@@ -18,15 +18,22 @@
  * @brief The tests of reading a record.
  */
 
+/**
+ * For mkfifo(): plain C has no pipes.
+ */
+#define _POSIX_C_SOURCE 200809L
+
 #include <errno.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdio.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <file_options.h>
 #include <test.h>
 #include <test_files.h>
 #include "../include/provenance_record.h"
+#include "planned_hash.h"
 #include "read_unit_tests.h"
 #include "test_errors.h"
 #include "test_records.h"
@@ -95,8 +102,8 @@ static const struct refused_file refused_files[] = {
   {"a third line without an end", COMMAND_LINE COMMIT_LINE "code_version: " CODE_VERSION, PROVENANCE_PART_CODE_VERSION, 0, 3},
   {"a settings' SHA-256 that is none", HEAD "config_sha256: 1\n" SETTINGS_LINES, PROVENANCE_PART_SETTINGS_SHA256, 0, 4},
   {"a settings' SHA-256 without a space", HEAD "config_sha256:" SETTINGS_SHA256 "\n" SETTINGS_LINES, PROVENANCE_PART_SETTINGS_SHA256, 0, 4},
-  {"settings with another SHA-256", HEAD "config_sha256: " MODEL_SHA256 "\n" SEED_LINE SETTINGS_LINES, PROVENANCE_PART_SETTINGS_SHA256, 0, 4},
-  {"settings that go on", WHOLE_TEXT "\n", PROVENANCE_PART_SETTINGS_SHA256, 0, 4},
+  {"settings with another SHA-256", HEAD "config_sha256: " MODEL_SHA256 "\n" SEED_LINE SETTINGS_LINES, PROVENANCE_PART_SETTINGS, 0, 0},
+  {"settings that go on", WHOLE_TEXT "\n", PROVENANCE_PART_SETTINGS, 0, 0},
   {"a SHA-256 without settings", HEAD SETTINGS_SHA256_LINE SEED_LINE, PROVENANCE_PART_SETTINGS, 0, 6},
   {"settings without a SHA-256", HEAD SEED_LINE SETTINGS_LINES, PROVENANCE_PART_SETTINGS_SHA256, 0, 5},
   {"a text behind the name of the settings", HEAD SETTINGS_SHA256_LINE "config: a\n" SETTINGS, PROVENANCE_PART_SETTINGS, 0, 5},
@@ -180,6 +187,13 @@ static size_t test_refused_calls(void) {
   const struct provenance_error folder = {.status = PROVENANCE_WRONG_KIND, .system_error = EISDIR};
   is_right = refuses_path(".", PROVENANCE_NO_LIMIT, &folder);
   failure_count += unit_test_report("provenance_read()", "a folder", is_right);
+  const struct provenance_error device = {.status = PROVENANCE_WRONG_KIND, .system_error = EINVAL};
+  is_right = refuses_path("/dev/null", PROVENANCE_NO_LIMIT, &device);
+  failure_count += unit_test_report("provenance_read()", "a device", is_right);
+  failure_count += (mkfifo("pipe", S_IRUSR | S_IWUSR) != 0);
+  is_right = refuses_path("pipe", PROVENANCE_NO_LIMIT, &device);
+  failure_count += unit_test_report("provenance_read()", "a pipe without a writer", is_right);
+  failure_count += (remove("pipe") != 0);
 
   size_t length = strlen(WHOLE_TEXT);
   failure_count += unit_test_write_text(TEST_PATH, WHOLE_TEXT);
@@ -194,6 +208,11 @@ static size_t test_refused_calls(void) {
   struct provenance_error error = test_errors_spoil();
   enum provenance_status status = provenance_read(TEST_PATH, PROVENANCE_NO_LIMIT, NULL, &error);
   failure_count += test_errors_report("provenance_read()", "no place for the reading", status, &error, &wrong_call);
+
+  const struct provenance_error long_settings = {.status = PROVENANCE_TOO_LARGE, .part = PROVENANCE_PART_SETTINGS};
+  plan_refused_hash();
+  is_right = refuses_path(TEST_PATH, PROVENANCE_NO_LIMIT, &long_settings);
+  failure_count += unit_test_report("provenance_read()", "settings that are too long for a SHA-256", is_right);
 
   failure_count += unit_test_write_bytes(TEST_PATH, WHOLE_TEXT, length + 1);
   const struct provenance_error zero_byte = {.status = PROVENANCE_WRONG_FORM};

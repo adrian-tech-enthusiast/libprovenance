@@ -15,7 +15,8 @@
 
 /**
  * @file error.h
- * @brief Fill the error of a caller, and say what an answer of libfile means here.
+ * @brief Fill the error of a caller, say what an answer of libfile means here, and refuse a path
+ *   that leads to no file.
  */
 
 #ifndef ERROR_H
@@ -51,5 +52,19 @@ enum provenance_status provenance_internal_report(struct provenance_error *error
  *   The status that says the same, and PROVENANCE_OK for FILE_OK.
  */
 enum provenance_status provenance_internal_report_file(struct provenance_error *error, enum file_status file_status, int system_error);
+
+/**
+ * Check that a path doesn't lead to a folder, a pipe or a device. It asks before the path is
+ * opened, because a pipe without a writer would never open.
+ *
+ * @param const char *path
+ *   The path. NULL leads to nothing.
+ * @param struct provenance_error *error
+ *   Receives the reason of a refusal. It may be NULL, and it stays as it is without a refusal.
+ *
+ * @return enum provenance_status
+ *   PROVENANCE_OK, also for a path that leads to nothing, or PROVENANCE_WRONG_KIND.
+ */
+enum provenance_status provenance_internal_check_kind(const char *path, struct provenance_error *error);
 
 #endif // ERROR_H

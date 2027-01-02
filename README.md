@@ -92,31 +92,51 @@ This program counts the prices of a file. `provenance_files_read()` lets its fun
 and keeps the SHA-256 of what was read. At the end, the record goes beside the result:
 
 ```c
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <provenance.h>
 
+#define RECORD_PATH "prices.provenance.txt"
+
 // The build of a program gives these two, such as with gcc -DCOMMIT="...".
 #define COMMIT "3f2a91c0+v1.2.0"
 #define CODE_VERSION "875ef5661da43aa8b22a8a8c9b7eafe62e59d7ddcc7314879235900d41ab79d1"
 
+// Each line has a price. The last one counts also without a line break at its end.
 static enum provenance_status count_lines(FILE *stream, void *context) {
   size_t *count = context;
+  int last_byte = '\n';
   int byte = fgetc(stream);
   while (byte != EOF) {
-    *count += (byte == '\n');
+    *count += (last_byte == '\n');
+    last_byte = byte;
     byte = fgetc(stream);
   }
   return PROVENANCE_OK;
 }
 
-static enum provenance_status run(struct provenance_files *files, int argc, char **argv, struct provenance_error *error) {
+// An error has no path, so the program writes it in front. With PROVENANCE_NAME_NOT_SYNCED the
+// record is there: that is a warning, and the program goes on.
+static bool has_worked(const struct provenance_error *error, const char *path) {
+  if (error->status == PROVENANCE_OK) {
+    return true;
+  }
+  bool is_written = (error->status == PROVENANCE_NAME_NOT_SYNCED);
+  char reason[PROVENANCE_ERROR_TEXT_SIZE];
+  provenance_error_text(error, reason);
+  fprintf(stderr, "%s: %s: %s\n", is_written ? "Warning" : "Error", path, reason);
+  return is_written;
+}
+
+static bool run(struct provenance_files *files, int argc, char **argv) {
   size_t count = 0;
   const struct provenance_request request = {.path = "prices.csv", .role = "training", .reader = count_lines, .context = &count};
-  enum provenance_status status = provenance_files_read(files, &request, error);
-  if (status != PROVENANCE_OK) {
-    return status;
+  struct provenance_error error;
+  provenance_files_read(files, &request, &error);
+  if (!has_worked(&error, request.path)) {
+    return false;
   }
   printf("The file has %zu prices.\n", count);
 
@@ -132,7 +152,8 @@ static enum provenance_status run(struct provenance_files *files, int argc, char
     .file_count = provenance_files_count(files),
     .settings = "{ \"window\": 3 }\n",
   };
-  return provenance_write(&record, "prices.provenance.txt", FILE_SYNCED, error);
+  provenance_write(&record, RECORD_PATH, FILE_SYNCED, &error);
+  return has_worked(&error, RECORD_PATH);
 }
 
 int main(int argc, char **argv) {
@@ -141,16 +162,12 @@ int main(int argc, char **argv) {
     fprintf(stderr, "Error: there is no memory for the list of files.\n");
     return EXIT_FAILURE;
   }
-  struct provenance_error error;
-  enum provenance_status status = run(files, argc, argv, &error);
+  bool is_done = run(files, argc, argv);
   provenance_files_destroy(&files);
-  if (status != PROVENANCE_OK) {
-    char reason[PROVENANCE_ERROR_TEXT_SIZE];
-    provenance_error_text(&error, reason);
-    fprintf(stderr, "Error: %s\n", reason);
+  if (!is_done) {
     return EXIT_FAILURE;
   }
-  printf("The record is in prices.provenance.txt.\n");
+  printf("The record is in %s.\n", RECORD_PATH);
   return EXIT_SUCCESS;
 }
 ```
@@ -300,7 +317,7 @@ Each file of `src/` is one part, and each one calls only those above it:
 | `status_codes.c` | has the sentence of each status |
 | `error_text.c` | writes the whole sentence of an error |
 | `build.c` | looks for a tag in the text of a commit |
-| `error.c` | fills the error of a call, and says what an answer of libfile means here |
+| `error.c` | fills the error of a call, says what an answer of libfile means here, and refuses a path that leads to no file |
 | `form.c` | knows what each text of a record may hold |
 | `check.c` | checks a whole record, and calculates the SHA-256 of its settings |
 | `write.c` | writes a record that was checked |
