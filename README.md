@@ -55,12 +55,12 @@ Only the tests need [libtest](https://github.com/adrian-tech-enthusiast/libtest)
 
 The newest version is on the [releases
 page](https://github.com/adrian-tech-enthusiast/libprovenance/releases). After the four libraries
-above, these commands install version 2.1.0:
+above, these commands install version 2.1.1:
 
 1. Download the library and its headers:
 
    ```bash
-   VERSION=v2.1.0
+   VERSION=v2.1.1
    sudo curl -fL https://github.com/adrian-tech-enthusiast/libprovenance/releases/download/$VERSION/libprovenance.so.2 -o /usr/local/lib/libprovenance.so.2
    sudo ln -sf libprovenance.so.2 /usr/local/lib/libprovenance.so
    for header in provenance provenance_build provenance_files provenance_record provenance_status_codes; do
