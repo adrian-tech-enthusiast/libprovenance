@@ -295,6 +295,11 @@ These ones keep the list of the files that a run reads:
 | `const struct provenance_file* provenance_files_entries(const struct provenance_files *files)` | gives the files, for the record |
 | `void provenance_files_destroy(struct provenance_files **files)` | frees the list |
 
+The three calls that put a file into a list need one. When it is NULL, such as after
+`provenance_files_create()` had no memory, they refuse it and read nothing. Otherwise a program
+could write a record without its files and never notice. To have a file read and checked without a
+record, make a list for it and throw it away.
+
 And these ones answer questions:
 
 | Function | What it does |
@@ -306,7 +311,10 @@ And these ones answer questions:
 Each call that can fail gives an `enum provenance_status`, and fills a `struct provenance_error`
 when it gets one: the part of the record, which one of several it is, the line of the file, and the
 number of the system. [`include/provenance_status_codes.h`](include/provenance_status_codes.h) has
-all of them.
+all of them. The sentence of `provenance_error_text()` begins with a small letter, so that your
+program can write `Error: ` and the path in front of it. It ends with a point.
+
+[UPGRADING.md](UPGRADING.md) says what a program has to change for each new major version.
 
 ## How it is built
 

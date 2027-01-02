@@ -159,6 +159,11 @@ enum provenance_part {
    * The file that a call for a list of files got, before it is one of a record.
    */
   PROVENANCE_PART_GIVEN_FILE,
+
+  /**
+   * The list of files itself, which is NULL.
+   */
+  PROVENANCE_PART_LIST,
 };
 
 /**
@@ -230,7 +235,8 @@ const char* provenance_status_text(enum provenance_status status);
  * @param const struct provenance_error *error
  *   The error. NULL, and an error without a refusal, give the empty text.
  * @param char text_out[static PROVENANCE_ERROR_TEXT_SIZE]
- *   Receives the sentence, which always fits and ends with a zero byte.
+ *   Receives the sentence, which always fits and ends with a zero byte. It begins with a small
+ *   letter, because a program has words of its own in front of it, and it ends with a point.
  */
 void provenance_error_text(const struct provenance_error *error, char text_out[static PROVENANCE_ERROR_TEXT_SIZE]);
 
