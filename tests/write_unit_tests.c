@@ -306,6 +306,59 @@ static size_t test_wrong_paths(void) {
 }
 
 /**
+ * Write a record to a stream without a buffer, on a full disk: the first write fails.
+ *
+ * @return size_t
+ *   How many checks failed.
+ */
+static size_t test_full_stream(void) {
+  FILE *stream = fopen("/dev/full", "w");
+  if (stream == NULL) {
+    return unit_test_report("fopen()", "a full disk", false);
+  }
+  size_t failure_count = (setvbuf(stream, NULL, _IONBF, 0) != 0);
+  const struct provenance_error full_disk = {.status = PROVENANCE_WRITE_FAILED, .system_error = ENOSPC};
+  struct provenance_error error = test_errors_spoil();
+  enum provenance_status status = provenance_write_text(&test_record, stream, &error);
+  failure_count += test_errors_report("provenance_write_text()", "a full disk", status, &error, &full_disk);
+
+  // The stream keeps the failure, and the number of it is gone.
+  const struct provenance_error earlier_failure = {.status = PROVENANCE_WRITE_FAILED};
+  errno = ENOSPC;
+  error = test_errors_spoil();
+  status = provenance_write_text(&test_record, stream, &error);
+  failure_count += test_errors_report("provenance_write_text()", "a write that failed before", status, &error, &earlier_failure);
+  status = provenance_write_text(&test_record, stream, NULL);
+  failure_count += unit_test_report("provenance_write_text()", "a write that failed before, and no error", status == PROVENANCE_WRITE_FAILED);
+
+  // A stream without a buffer keeps nothing that fclose() would have to write.
+  clearerr(stream);
+  return failure_count + (fclose(stream) != 0);
+}
+
+/**
+ * Write a record behind a read that failed, into a stream that would take it.
+ *
+ * @return size_t
+ *   How many checks failed.
+ */
+static size_t test_earlier_failure(void) {
+  FILE *stream = fopen(TEST_PATH, "w");
+  if (stream == NULL) {
+    return unit_test_report("fopen()", "a stream", false);
+  }
+  int letter = fgetc(stream); // The stream is only for writing, so this fails.
+  const struct provenance_error earlier_failure = {.status = PROVENANCE_WRITE_FAILED};
+  struct provenance_error error = test_errors_spoil();
+  enum provenance_status status = provenance_write_text(&test_record, stream, &error);
+  size_t failure_count = test_errors_report("provenance_write_text()", "a read that failed before", status, &error, &earlier_failure);
+  failure_count += unit_test_report("fgetc()", "a stream that is only for writing", letter == EOF);
+  failure_count += (fclose(stream) != 0);
+  failure_count += unit_test_file_text("provenance_write_text(): nothing is written", TEST_PATH, "");
+  return failure_count + (remove(TEST_PATH) != 0);
+}
+
+/**
  * Give the call with a stream what it can't write to.
  *
  * @return size_t
@@ -355,5 +408,7 @@ size_t run_write_unit_tests(void) {
   failure_count += test_file_in_use();
   failure_count += test_file_answers();
   failure_count += test_wrong_paths();
-  return failure_count + test_wrong_streams();
+  failure_count += test_wrong_streams();
+  failure_count += test_full_stream();
+  return failure_count + test_earlier_failure();
 }
