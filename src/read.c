@@ -31,11 +31,6 @@
 #include "reading.h"
 
 /**
- * The line of the settings' SHA-256.
- */
-#define SETTINGS_SHA256_LINE 4
-
-/**
  * A text that is taken apart.
  */
 struct record_reader {
@@ -308,7 +303,8 @@ static enum provenance_status read_file(struct record_reader *reader, char *line
  *
  * @return enum provenance_status
  *   PROVENANCE_OK, or PROVENANCE_WRONG_FORM when something stands behind the colon, or the
- *   settings don't have the SHA-256 of the record.
+ *   settings don't have the SHA-256 of the record. PROVENANCE_TOO_LARGE for more bytes than a
+ *   SHA-256 takes.
  */
 static enum provenance_status read_settings(struct record_reader *reader, const char *line) {
   struct provenance_record *record = &reader->reading->record;
@@ -319,10 +315,12 @@ static enum provenance_status read_settings(struct record_reader *reader, const 
     return refuse_line(reader, PROVENANCE_PART_SETTINGS_SHA256, 0);
   }
   char sha256[SHA256_HEX_SIZE];
-  provenance_internal_hash_text(reader->rest, sha256);
-  if (strcmp(sha256, record->settings_sha256) != 0) {
-    reader->line = SETTINGS_SHA256_LINE;
-    return refuse_line(reader, PROVENANCE_PART_SETTINGS_SHA256, 0);
+  enum provenance_status status = provenance_internal_hash_text(reader->rest, sha256);
+  if (status == PROVENANCE_OK && strcmp(sha256, record->settings_sha256) != 0) {
+    status = PROVENANCE_WRONG_FORM;
+  }
+  if (status != PROVENANCE_OK) {
+    return provenance_internal_report(reader->error, (struct provenance_error){.status = status, .part = PROVENANCE_PART_SETTINGS});
   }
   record->settings = reader->rest;
   return PROVENANCE_OK;
@@ -407,6 +405,32 @@ static enum provenance_status read_text(struct provenance_reading *reading, stru
   return (status == PROVENANCE_OK) ? read_facts(&reader) : status;
 }
 
+/**
+ * Read the file of a record.
+ *
+ * @param const char *path
+ *   The path.
+ * @param size_t max_length
+ *   The largest number of bytes that the file may have.
+ * @param struct provenance_reading *reading
+ *   An empty reading, which receives the text and the record.
+ * @param struct provenance_error *error
+ *   Receives the reason of a refusal. It may be NULL.
+ *
+ * @return enum provenance_status
+ *   The answer of provenance_read().
+ */
+static enum provenance_status read_path(const char *path, size_t max_length, struct provenance_reading *reading, struct provenance_error *error) {
+  enum provenance_status status = provenance_internal_check_kind(path, error);
+  if (status != PROVENANCE_OK) {
+    return status;
+  }
+  int system_error = 0;
+  enum file_status file_status = file_get_contents(path, max_length, &reading->text, &system_error);
+  status = provenance_internal_report_file(error, file_status, system_error);
+  return (status == PROVENANCE_OK) ? read_text(reading, error) : status;
+}
+
 /** {@inheritdoc} */
 enum provenance_status provenance_read(const char *path, size_t max_length, struct provenance_reading **reading_out, struct provenance_error *error) {
   if (reading_out == NULL) {
@@ -417,12 +441,7 @@ enum provenance_status provenance_read(const char *path, size_t max_length, stru
   if (reading == NULL) {
     return provenance_internal_report(error, (struct provenance_error){.status = PROVENANCE_NO_MEMORY});
   }
-  int system_error = 0;
-  enum file_status file_status = file_get_contents(path, max_length, &reading->text, &system_error);
-  enum provenance_status status = provenance_internal_report_file(error, file_status, system_error);
-  if (status == PROVENANCE_OK) {
-    status = read_text(reading, error);
-  }
+  enum provenance_status status = read_path(path, max_length, reading, error);
   if (status != PROVENANCE_OK) {
     provenance_reading_destroy(&reading);
   }

@@ -136,7 +136,7 @@ static const struct part_words words_of_parts[] = {
   [PROVENANCE_PART_SETTINGS] = {
     .name = "The text of the settings",
     .null_mistake = "is NULL, and there is a SHA-256 for it",
-    .form_mistake = "has a wrong form", // Nobody sees it: such an error always has a line.
+    .form_mistake = "doesn't have the SHA-256 that the file names: one of the two was changed, or the file was cut off",
     .line = "the line '" NAME_SETTINGS ":' in front of the settings",
   },
   [PROVENANCE_PART_GIVEN_FILE] = {

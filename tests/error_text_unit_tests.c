@@ -78,6 +78,8 @@ static const struct text_case text_cases[] = {
   {"a line break in the commit", {.status = PROVENANCE_WRONG_FORM, .part = PROVENANCE_PART_COMMIT}, "The commit has a line break."},
   {"no version of the code", {.status = PROVENANCE_BAD_ARGUMENT, .part = PROVENANCE_PART_CODE_VERSION}, "The version of the code is NULL."},
   {"a wrong version of the code", {.status = PROVENANCE_WRONG_FORM, .part = PROVENANCE_PART_CODE_VERSION}, "The version of the code isn't a SHA-256 of 64 hexadecimal digits in lowercase."},
+  {"settings that were changed", {.status = PROVENANCE_WRONG_FORM, .part = PROVENANCE_PART_SETTINGS}, "The text of the settings doesn't have the SHA-256 that the file names: one of the two was changed, or the file was cut off."},
+  {"a failed read without its number", {.status = PROVENANCE_READ_FAILED}, "A file can't be read."},
   {"the SHA-256 of other settings", {.status = PROVENANCE_WRONG_FORM, .part = PROVENANCE_PART_SETTINGS_SHA256}, "The SHA-256 of the settings isn't the one of their text."},
   {"a SHA-256 without settings", {.status = PROVENANCE_BAD_ARGUMENT, .part = PROVENANCE_PART_SETTINGS}, "The text of the settings is NULL, and there is a SHA-256 for it."},
   {"an own line without a value", {.status = PROVENANCE_BAD_ARGUMENT, .part = PROVENANCE_PART_LINE, .place = 1}, "Line 2 of the program's own, counted from 1, is NULL, or one of its texts is."},

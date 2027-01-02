@@ -52,7 +52,8 @@ enum provenance_status {
   PROVENANCE_NO_MEMORY = 2,
 
   /**
-   * The file of a record has more bytes than the limit of the call.
+   * The file of a record has more bytes than the limit of the call, or a text has more than a
+   * SHA-256 takes.
    */
   PROVENANCE_TOO_LARGE = 3,
 
@@ -199,7 +200,8 @@ struct provenance_error {
 
   /**
    * The number that the system gave, as errno has it: for a read or a write that failed, a missing
-   * file, a path of a wrong kind, and a name that may not be on the disk. 0 for every other status.
+   * file, a path of a wrong kind, and a name that may not be on the disk. 0 for every other status,
+   * and for a failed read that a reader has overlooked: nobody knows its number any more.
    *
    * @var int system_error.
    */
@@ -220,8 +222,8 @@ const char* provenance_status_text(enum provenance_status status);
 
 /**
  * Write the whole sentence of an error, such as "Text 3 of the command line, counted from 1, has a
- * line break." or "A file can't be read. The system says: Permission denied.". A program gives it
- * to its log as it is, behind the path that the call had.
+ * line break." or "A file can't be read. The system says: Permission denied.". The error has no
+ * path, so the program writes the one of the call in front of the sentence.
  *
  * What the system says is in the language that the program has set.
  *

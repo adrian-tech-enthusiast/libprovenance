@@ -24,6 +24,7 @@
 #include <test.h>
 #include "../include/provenance_files.h"
 #include "files_unit_tests.h"
+#include "planned_hash.h"
 #include "test_errors.h"
 #include "test_records.h"
 
@@ -196,6 +197,11 @@ static size_t test_adding_texts(void) {
   error = test_errors_spoil();
   status = provenance_files_add_text(files, NULL, "{}\n", &error);
   failure_count += test_errors_report("provenance_files_add_text()", "no file", status, &error, &wrong_call);
+  const struct provenance_error too_large = {.status = PROVENANCE_TOO_LARGE, .part = PROVENANCE_PART_GIVEN_FILE};
+  plan_refused_hash();
+  error = test_errors_spoil();
+  status = provenance_files_add_text(files, &file, "{}\n", &error);
+  failure_count += test_errors_report("provenance_files_add_text()", "a text that is too long for a SHA-256", status, &error, &too_large);
   error = test_errors_spoil();
   status = provenance_files_add_text(NULL, &file, "{}\n", &error);
   failure_count += test_errors_report("provenance_files_add_text()", "no list", status, &error, &nothing);

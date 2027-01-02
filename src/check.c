@@ -25,9 +25,10 @@
 #include "form.h"
 
 /** {@inheritdoc} */
-void provenance_internal_hash_text(const char *text, char *sha256_out) {
+enum provenance_status provenance_internal_hash_text(const char *text, char *sha256_out) {
   size_t length = strlen(text);
-  (void)sha256_hash_hex(text, length, sha256_out); // It refuses only a text of 2^61 bytes, which no memory holds.
+  enum sha256_status status = sha256_hash_hex(text, length, sha256_out);
+  return (status == SHA256_OK) ? PROVENANCE_OK : PROVENANCE_TOO_LARGE;
 }
 
 /**
@@ -92,7 +93,10 @@ static struct provenance_error check_settings(const struct provenance_record *re
   if (record->settings == NULL) {
     return (struct provenance_error){.status = PROVENANCE_OK};
   }
-  provenance_internal_hash_text(record->settings, sha256_out);
+  enum provenance_status status = provenance_internal_hash_text(record->settings, sha256_out);
+  if (status != PROVENANCE_OK) {
+    return (struct provenance_error){.status = status, .part = PROVENANCE_PART_SETTINGS};
+  }
   if (record->settings_sha256 != NULL && strcmp(record->settings_sha256, sha256_out) != 0) {
     return (struct provenance_error){.status = PROVENANCE_WRONG_FORM, .part = PROVENANCE_PART_SETTINGS_SHA256};
   }

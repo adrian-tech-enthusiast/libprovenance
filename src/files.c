@@ -24,7 +24,6 @@
 #include <string.h>
 #include <allocator.h>
 #include <allocator_list.h>
-#include <file_place.h>
 #include <file_stream.h>
 #include <sha256.h>
 #include <str_buffer.h>
@@ -207,7 +206,10 @@ enum provenance_status provenance_files_add_text(struct provenance_files *files,
     return provenance_internal_report(error, (struct provenance_error){.status = PROVENANCE_BAD_ARGUMENT, .part = PROVENANCE_PART_GIVEN_FILE});
   }
   char sha256[SHA256_HEX_SIZE];
-  provenance_internal_hash_text(text, sha256);
+  enum provenance_status status = provenance_internal_hash_text(text, sha256);
+  if (status != PROVENANCE_OK) {
+    return provenance_internal_report(error, (struct provenance_error){.status = status, .part = PROVENANCE_PART_GIVEN_FILE});
+  }
   struct provenance_file hashed = *file;
   hashed.sha256 = sha256;
   return provenance_files_add(files, &hashed, error);
@@ -258,6 +260,37 @@ static enum provenance_status hash_file(FILE *stream, char *sha256_out, struct p
 }
 
 /**
+ * Let the caller read an open file from its start.
+ *
+ * @param FILE *stream
+ *   The file.
+ * @param const struct provenance_request *request
+ *   What reads it.
+ * @param struct provenance_error *error
+ *   Receives the reason of a refusal. It may be NULL.
+ *
+ * @return enum provenance_status
+ *   PROVENANCE_OK, PROVENANCE_READ_FAILED or PROVENANCE_CALLBACK_FAILED.
+ */
+static enum provenance_status call_reader(FILE *stream, const struct provenance_request *request, struct provenance_error *error) {
+  enum provenance_status status = go_to_start(stream, error);
+  if (status != PROVENANCE_OK) {
+    return status;
+  }
+  enum provenance_status reader_status = request->reader(stream, request->context);
+  if (reader_status != PROVENANCE_OK) {
+    return provenance_internal_report(error, (struct provenance_error){.status = PROVENANCE_CALLBACK_FAILED});
+  }
+
+  // A reader that overlooks a failed read has used only a part of the file. errno can have another
+  // number by now.
+  if (ferror(stream) != 0) {
+    return provenance_internal_report(error, (struct provenance_error){.status = PROVENANCE_READ_FAILED});
+  }
+  return PROVENANCE_OK;
+}
+
+/**
  * Hash an open file, let the caller read it, and check that it still has the same hash.
  *
  * @param FILE *stream
@@ -277,15 +310,9 @@ static enum provenance_status read_hashed(FILE *stream, const struct provenance_
   if (status != PROVENANCE_OK || request->reader == NULL) {
     return status;
   }
-  status = go_to_start(stream, error);
+  status = call_reader(stream, request, error);
   if (status != PROVENANCE_OK) {
     return status;
-  }
-  enum provenance_status reader_status = request->reader(stream, request->context);
-
-  // A reader that overlooks a failed read has used only a part of the file.
-  if (reader_status != PROVENANCE_OK || ferror(stream) != 0) {
-    return provenance_internal_report(error, (struct provenance_error){.status = PROVENANCE_CALLBACK_FAILED});
   }
   char later_sha256[SHA256_HEX_SIZE];
   status = hash_file(stream, later_sha256, error);
@@ -296,24 +323,26 @@ static enum provenance_status read_hashed(FILE *stream, const struct provenance_
 }
 
 /**
- * Check that a path doesn't lead to something that can't be read twice. It asks before the path is
- * opened, because a pipe without a writer would never open.
+ * Open a file that can be read twice.
  *
  * @param const char *path
  *   The path.
+ * @param FILE **stream_out
+ *   Receives the file, on success only.
  * @param struct provenance_error *error
  *   Receives the reason of a refusal. It may be NULL.
  *
  * @return enum provenance_status
- *   PROVENANCE_OK, also for a path that leads to nothing, or PROVENANCE_WRONG_KIND.
+ *   PROVENANCE_OK, PROVENANCE_WRONG_KIND, PROVENANCE_MISSING or PROVENANCE_READ_FAILED.
  */
-static enum provenance_status check_kind(const char *path, struct provenance_error *error) {
-  enum file_kind kind = file_find_kind(path, NULL);
-  if (kind != FILE_KIND_FOLDER && kind != FILE_KIND_OTHER) {
-    return PROVENANCE_OK;
+static enum provenance_status open_file(const char *path, FILE **stream_out, struct provenance_error *error) {
+  enum provenance_status status = provenance_internal_check_kind(path, error);
+  if (status != PROVENANCE_OK) {
+    return status;
   }
-  int system_error = (kind == FILE_KIND_FOLDER) ? EISDIR : EINVAL;
-  return provenance_internal_report(error, (struct provenance_error){.status = PROVENANCE_WRONG_KIND, .system_error = system_error});
+  int system_error = 0;
+  enum file_status file_status = file_open(path, stream_out, &system_error);
+  return provenance_internal_report_file(error, file_status, system_error);
 }
 
 /** {@inheritdoc} */
@@ -322,19 +351,18 @@ enum provenance_status provenance_files_read(struct provenance_files *files, con
   if (status != PROVENANCE_OK) {
     return provenance_internal_report(error, (struct provenance_error){.status = status, .part = PROVENANCE_PART_GIVEN_FILE});
   }
-  status = check_kind(request->path, error);
+  FILE *stream = NULL;
+  status = open_file(request->path, &stream, error);
   if (status != PROVENANCE_OK) {
     return status;
   }
-  FILE *stream = NULL;
-  int system_error = 0;
-  enum file_status file_status = file_open(request->path, &stream, &system_error);
-  if (file_status != FILE_OK) {
-    return provenance_internal_report_file(error, file_status, system_error);
-  }
   char sha256[SHA256_HEX_SIZE];
   status = read_hashed(stream, request, sha256, error);
-  (void)file_close(stream, NULL); // Nothing was written, and the second hash has seen a read that failed.
+  int system_error = 0;
+  enum file_status close_status = file_close(stream, &system_error);
+  if (status == PROVENANCE_OK) {
+    status = provenance_internal_report_file(error, close_status, system_error);
+  }
   const struct provenance_file file = {.path = request->path, .role = request->role, .sha256 = sha256};
   return (status == PROVENANCE_OK) ? provenance_files_add(files, &file, error) : status;
 }

@@ -26,6 +26,7 @@
 #include <test_files.h>
 #include "../include/provenance_record.h"
 #include "check_unit_tests.h"
+#include "planned_hash.h"
 #include "test_errors.h"
 #include "test_records.h"
 
@@ -415,7 +416,13 @@ size_t run_check_unit_tests(void) {
   enum provenance_status status = provenance_check_record(&empty_record, NULL);
   failure_count += unit_test_report("provenance_check_record()", "no error wanted", status == PROVENANCE_BAD_ARGUMENT);
 
+  const struct provenance_error too_large = {.status = PROVENANCE_TOO_LARGE, .part = PROVENANCE_PART_SETTINGS};
   struct provenance_error error = test_errors_spoil();
+  plan_refused_hash();
+  status = provenance_check_record(&test_record, &error);
+  failure_count += test_errors_report("provenance_check_record()", "settings that are too long for a SHA-256", status, &error, &too_large);
+
+  error = test_errors_spoil();
   const struct provenance_error nothing = {.status = PROVENANCE_OK};
   status = provenance_check_record(&test_record, &error);
   return failure_count + test_errors_report("provenance_check_record()", "a record that can be written", status, &error, &nothing);
