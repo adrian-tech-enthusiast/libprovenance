@@ -180,14 +180,28 @@ static const struct provenance_file* find_path(const struct provenance_files *fi
   return NULL;
 }
 
+/**
+ * Refuse a list that is NULL. There was most often no memory for it, and a program that overlooked
+ * this would write a record without its files.
+ *
+ * @param struct provenance_error *error
+ *   Receives the reason. It may be NULL.
+ *
+ * @return enum provenance_status
+ *   PROVENANCE_BAD_ARGUMENT.
+ */
+static enum provenance_status refuse_missing_list(struct provenance_error *error) {
+  return provenance_internal_report(error, (struct provenance_error){.status = PROVENANCE_BAD_ARGUMENT, .part = PROVENANCE_PART_LIST});
+}
+
 /** {@inheritdoc} */
 enum provenance_status provenance_files_add(struct provenance_files *files, const struct provenance_file *file, struct provenance_error *error) {
+  if (files == NULL) {
+    return refuse_missing_list(error);
+  }
   enum provenance_status status = (file != NULL) ? provenance_internal_check_file(file) : PROVENANCE_BAD_ARGUMENT;
   if (status != PROVENANCE_OK) {
     return provenance_internal_report(error, (struct provenance_error){.status = status, .part = PROVENANCE_PART_GIVEN_FILE});
-  }
-  if (files == NULL) {
-    return provenance_internal_report(error, (struct provenance_error){.status = PROVENANCE_OK});
   }
   const struct provenance_file *known = find_path(files, file->path);
   if (known == NULL) {
@@ -202,6 +216,9 @@ enum provenance_status provenance_files_add(struct provenance_files *files, cons
 
 /** {@inheritdoc} */
 enum provenance_status provenance_files_add_text(struct provenance_files *files, const struct provenance_file *file, const char *text, struct provenance_error *error) {
+  if (files == NULL) {
+    return refuse_missing_list(error);
+  }
   if (file == NULL || text == NULL) {
     return provenance_internal_report(error, (struct provenance_error){.status = PROVENANCE_BAD_ARGUMENT, .part = PROVENANCE_PART_GIVEN_FILE});
   }
@@ -345,24 +362,44 @@ static enum provenance_status open_file(const char *path, FILE **stream_out, str
   return provenance_internal_report_file(error, file_status, system_error);
 }
 
+/**
+ * Open a file, hash it, let the caller read it, and close it.
+ *
+ * @param const struct provenance_request *request
+ *   The file, and what reads it.
+ * @param char *sha256_out
+ *   Receives the SHA-256. It has SHA256_HEX_SIZE bytes.
+ * @param struct provenance_error *error
+ *   Receives the reason of a refusal. It may be NULL.
+ *
+ * @return enum provenance_status
+ *   PROVENANCE_OK, or why it can't be read, as provenance_files_read() gives it.
+ */
+static enum provenance_status read_file(const struct provenance_request *request, char *sha256_out, struct provenance_error *error) {
+  FILE *stream = NULL;
+  enum provenance_status status = open_file(request->path, &stream, error);
+  if (status != PROVENANCE_OK) {
+    return status;
+  }
+  status = read_hashed(stream, request, sha256_out, error);
+  int system_error = 0;
+  enum file_status close_status = file_close(stream, &system_error);
+
+  // The first reason counts.
+  return (status == PROVENANCE_OK) ? provenance_internal_report_file(error, close_status, system_error) : status;
+}
+
 /** {@inheritdoc} */
 enum provenance_status provenance_files_read(struct provenance_files *files, const struct provenance_request *request, struct provenance_error *error) {
+  if (files == NULL) {
+    return refuse_missing_list(error);
+  }
   enum provenance_status status = (request != NULL) ? provenance_internal_check_place(request->path, request->role) : PROVENANCE_BAD_ARGUMENT;
   if (status != PROVENANCE_OK) {
     return provenance_internal_report(error, (struct provenance_error){.status = status, .part = PROVENANCE_PART_GIVEN_FILE});
   }
-  FILE *stream = NULL;
-  status = open_file(request->path, &stream, error);
-  if (status != PROVENANCE_OK) {
-    return status;
-  }
   char sha256[SHA256_HEX_SIZE];
-  status = read_hashed(stream, request, sha256, error);
-  int system_error = 0;
-  enum file_status close_status = file_close(stream, &system_error);
-  if (status == PROVENANCE_OK) {
-    status = provenance_internal_report_file(error, close_status, system_error);
-  }
+  status = read_file(request, sha256, error);
   const struct provenance_file file = {.path = request->path, .role = request->role, .sha256 = sha256};
   return (status == PROVENANCE_OK) ? provenance_files_add(files, &file, error) : status;
 }

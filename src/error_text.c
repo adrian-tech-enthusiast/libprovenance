@@ -91,58 +91,63 @@ struct part_words {
  */
 static const struct part_words words_of_parts[] = {
   [PROVENANCE_PART_NONE] = {
-    .name = "The file",
+    .name = "the file",
     .form_mistake = "holds a zero byte, and a record is a text",
     .line = "a line",
   },
   [PROVENANCE_PART_COMMAND] = {
-    .name = "Text",
+    .name = "text",
     .behind_number = " of the command line",
     .null_mistake = "is NULL",
     .form_mistake = "has a line break",
     .line = "the line '" NAME_COMMAND ": '",
   },
   [PROVENANCE_PART_COMMIT] = {
-    .name = "The commit",
+    .name = "the commit",
     .null_mistake = "is NULL",
     .form_mistake = "has a line break",
     .line = "the line '" NAME_COMMIT ": '",
   },
   [PROVENANCE_PART_CODE_VERSION] = {
-    .name = "The version of the code",
+    .name = "the version of the code",
     .null_mistake = "is NULL",
     .form_mistake = "isn't a SHA-256 of 64 hexadecimal digits in lowercase",
     .line = "the line '" NAME_CODE_VERSION ": ' with a SHA-256",
   },
   [PROVENANCE_PART_SETTINGS_SHA256] = {
-    .name = "The SHA-256 of the settings",
+    .name = "the SHA-256 of the settings",
     .form_mistake = "isn't the one of their text",
     .line = "the line '" NAME_SETTINGS_SHA256 ": ' with the SHA-256 of the settings",
   },
   [PROVENANCE_PART_LINE] = {
-    .name = "Line",
+    .name = "line",
     .behind_number = " of the program's own",
     .null_mistake = NULL_IN_ONE,
     .form_mistake = "has a line break, or a name that is empty, has a colon or belongs to the library",
     .line = "a line 'name: value' of the program's own",
   },
   [PROVENANCE_PART_FILE] = {
-    .name = "File",
+    .name = "file",
     .behind_number = " of the record",
     .null_mistake = NULL_IN_ONE,
     .form_mistake = WRONG_FILE_TEXT,
     .line = "a line '" NAME_FILE VALUE_SEPARATOR "path" ROLE_START "role" ROLE_END "digits'",
   },
   [PROVENANCE_PART_SETTINGS] = {
-    .name = "The text of the settings",
+    .name = "the text of the settings",
     .null_mistake = "is NULL, and there is a SHA-256 for it",
     .form_mistake = "doesn't have the SHA-256 that the file names: one of the two was changed, or the file was cut off",
     .line = "the line '" NAME_SETTINGS ":' in front of the settings",
   },
   [PROVENANCE_PART_GIVEN_FILE] = {
-    .name = "The file of this call",
+    .name = "the file of this call",
     .null_mistake = NULL_IN_ONE,
     .form_mistake = WRONG_FILE_TEXT,
+    .line = "a line",
+  },
+  [PROVENANCE_PART_LIST] = {
+    .name = "the list of files",
+    .null_mistake = "is NULL: there may have been no memory for it",
     .line = "a line",
   },
 };
@@ -180,11 +185,15 @@ static void write_status(const struct provenance_error *error, char *text_out) {
   bool is_refused_by_system = (error->status == PROVENANCE_READ_FAILED || error->status == PROVENANCE_WRITE_FAILED || error->status == PROVENANCE_NAME_NOT_SYNCED);
   if (!is_refused_by_system || error->system_error == 0) {
     str_copy_text_into(sentence, text_out, PROVENANCE_ERROR_TEXT_SIZE);
-    return;
+  } else {
+    char system_words[SYSTEM_WORDS_SIZE];
+    file_error_text(FILE_READ_FAILED, error->system_error, NULL, system_words, sizeof(system_words));
+    str_format_text(text_out, PROVENANCE_ERROR_TEXT_SIZE, "%s The system says: %s.", sentence, system_words);
   }
-  char system_words[SYSTEM_WORDS_SIZE];
-  file_error_text(FILE_READ_FAILED, error->system_error, NULL, system_words, sizeof(system_words));
-  str_format_text(text_out, PROVENANCE_ERROR_TEXT_SIZE, "%s The system says: %s.", sentence, system_words);
+
+  // The sentence of a status begins with a capital from A to Z. This one gets a small letter, as
+  // the others here have it: a program has words of its own in front of it, such as "Error: ".
+  text_out[0] = (char)(text_out[0] - 'A' + 'a');
 }
 
 /** {@inheritdoc} */
@@ -200,7 +209,7 @@ void provenance_error_text(const struct provenance_error *error, char text_out[s
   }
   const struct part_words *words = &words_of_parts[error->part];
   if (error->line > 0) {
-    str_format_text(text_out, PROVENANCE_ERROR_TEXT_SIZE, "The reading stopped at line %zu of the file: %s is missing or wrong.", error->line, words->line);
+    str_format_text(text_out, PROVENANCE_ERROR_TEXT_SIZE, "the reading stopped at line %zu of the file: %s is missing or wrong.", error->line, words->line);
   } else if (words->behind_number != NULL) {
     str_format_text(text_out, PROVENANCE_ERROR_TEXT_SIZE, "%s %zu%s, counted from 1, %s.", words->name, error->place + 1, words->behind_number, mistake);
   } else {

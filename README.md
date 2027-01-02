@@ -54,14 +54,14 @@ Only the tests need [libtest](https://github.com/adrian-tech-enthusiast/libtest)
 
 The newest version is on the [releases
 page](https://github.com/adrian-tech-enthusiast/libprovenance/releases). After the four libraries
-above, these commands install version 1.1.0:
+above, these commands install version 2.0.0:
 
 1. Download the library and its headers:
 
    ```bash
-   VERSION=v1.1.0
-   sudo curl -fL https://github.com/adrian-tech-enthusiast/libprovenance/releases/download/$VERSION/libprovenance.so.1 -o /usr/local/lib/libprovenance.so.1
-   sudo ln -sf libprovenance.so.1 /usr/local/lib/libprovenance.so
+   VERSION=v2.0.0
+   sudo curl -fL https://github.com/adrian-tech-enthusiast/libprovenance/releases/download/$VERSION/libprovenance.so.2 -o /usr/local/lib/libprovenance.so.2
+   sudo ln -sf libprovenance.so.2 /usr/local/lib/libprovenance.so
    for header in provenance provenance_build provenance_files provenance_record provenance_status_codes; do
      sudo curl -fL https://raw.githubusercontent.com/adrian-tech-enthusiast/libprovenance/$VERSION/include/$header.h -o /usr/local/include/$header.h
    done
@@ -295,6 +295,11 @@ These ones keep the list of the files that a run reads:
 | `const struct provenance_file* provenance_files_entries(const struct provenance_files *files)` | gives the files, for the record |
 | `void provenance_files_destroy(struct provenance_files **files)` | frees the list |
 
+The three calls that put a file into a list need one. When it is NULL, such as after
+`provenance_files_create()` had no memory, they refuse it and read nothing. Otherwise a program
+could write a record without its files and never notice. To have a file read and checked without a
+record, make a list for it and throw it away.
+
 And these ones answer questions:
 
 | Function | What it does |
@@ -306,7 +311,10 @@ And these ones answer questions:
 Each call that can fail gives an `enum provenance_status`, and fills a `struct provenance_error`
 when it gets one: the part of the record, which one of several it is, the line of the file, and the
 number of the system. [`include/provenance_status_codes.h`](include/provenance_status_codes.h) has
-all of them.
+all of them. The sentence of `provenance_error_text()` begins with a small letter, so that your
+program can write `Error: ` and the path in front of it. It ends with a point.
+
+[UPGRADING.md](UPGRADING.md) says what a program has to change for each new major version.
 
 ## How it is built
 

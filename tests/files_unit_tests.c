@@ -110,6 +110,7 @@ static size_t check_second_adds(struct provenance_files *files) {
   enum provenance_status status = provenance_files_add(files, &same, &error);
   size_t failure_count = test_errors_report("provenance_files_add()", "the same file again is no mistake", status, &error, &nothing);
 
+  const struct provenance_error no_list = {.status = PROVENANCE_BAD_ARGUMENT, .part = PROVENANCE_PART_LIST};
   const struct provenance_error changed = {.status = PROVENANCE_FILE_CHANGED};
   const struct provenance_file other = {.path = "a", .role = "first", .sha256 = PRICES_SHA256};
   error = test_errors_spoil();
@@ -123,9 +124,12 @@ static size_t check_second_adds(struct provenance_files *files) {
     failure_count += test_errors_report("provenance_files_add()", "the reason", status, &error, &expected);
     error = test_errors_spoil();
     status = provenance_files_add(NULL, &refused_files[i].file, &error);
-    failure_count += test_errors_report("provenance_files_add()", "the same reason without a list", status, &error, &expected);
+    failure_count += test_errors_report("provenance_files_add()", "no list comes before it", status, &error, &no_list);
   }
   unit_test_end_case();
+  error = test_errors_spoil();
+  status = provenance_files_add(NULL, &same, &error);
+  failure_count += test_errors_report("provenance_files_add()", "a right file, and no list", status, &error, &no_list);
   const struct provenance_error wrong_call = {.status = PROVENANCE_BAD_ARGUMENT, .part = PROVENANCE_PART_GIVEN_FILE};
   error = test_errors_spoil();
   status = provenance_files_add(files, NULL, &error);
@@ -204,7 +208,11 @@ static size_t test_adding_texts(void) {
   failure_count += test_errors_report("provenance_files_add_text()", "a text that is too long for a SHA-256", status, &error, &too_large);
   error = test_errors_spoil();
   status = provenance_files_add_text(NULL, &file, "{}\n", &error);
-  failure_count += test_errors_report("provenance_files_add_text()", "no list", status, &error, &nothing);
+  const struct provenance_error no_list = {.status = PROVENANCE_BAD_ARGUMENT, .part = PROVENANCE_PART_LIST};
+  failure_count += test_errors_report("provenance_files_add_text()", "no list", status, &error, &no_list);
+  error = test_errors_spoil();
+  status = provenance_files_add_text(NULL, NULL, NULL, &error);
+  failure_count += test_errors_report("provenance_files_add_text()", "nothing at all", status, &error, &no_list);
   provenance_files_destroy(&files);
   return failure_count;
 }

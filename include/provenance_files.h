@@ -93,7 +93,9 @@ struct provenance_request {
  * Make an empty list.
  *
  * @return struct provenance_files*
- *   The list, which the caller frees with provenance_files_destroy(). NULL without memory.
+ *   The list, which the caller frees with provenance_files_destroy(). NULL without memory: the
+ *   functions that add a file refuse such a list, so a program that overlooks it here hears of it
+ *   at the first file.
  */
 struct provenance_files* provenance_files_create(void);
 
@@ -117,8 +119,11 @@ void provenance_files_destroy(struct provenance_files **files);
  * in the first block of a file doesn't see that this block has changed since, and neither does the
  * second hash. The SHA-256 is right all the same: it is the one of the bytes that the reader got.
  *
+ * A program that wants a file read and checked in this way, and writes no record, makes a list for
+ * it and throws it away.
+ *
  * @param struct provenance_files *files
- *   The list, or NULL when nobody asks for it: the file is read and checked in the same way.
+ *   The list.
  * @param const struct provenance_request *request
  *   The file, and what reads it.
  * @param struct provenance_error *error
@@ -132,8 +137,9 @@ void provenance_files_destroy(struct provenance_files **files);
  *   the list has its path with other contents. PROVENANCE_READ_FAILED when the system refuses, and
  *   when a read of the reader failed and the reader gave PROVENANCE_OK all the same.
  *   PROVENANCE_WRONG_FORM for a path or a role that a record can't hold, PROVENANCE_NO_MEMORY, and
- *   PROVENANCE_BAD_ARGUMENT for a request, a path or a role that is NULL. After every answer but
- *   PROVENANCE_OK the list is as it was, and what the reader has read must be thrown away.
+ *   PROVENANCE_BAD_ARGUMENT for a list, a request, a path or a role that is NULL: nothing was read
+ *   then. After every answer but PROVENANCE_OK the list is as it was, and what the reader has read
+ *   must be thrown away.
  */
 enum provenance_status provenance_files_read(struct provenance_files *files, const struct provenance_request *request, struct provenance_error *error);
 
@@ -145,7 +151,7 @@ enum provenance_status provenance_files_read(struct provenance_files *files, con
  * time stay.
  *
  * @param struct provenance_files *files
- *   The list, or NULL when nobody asks for it: only the form is checked then.
+ *   The list.
  * @param const struct provenance_file *file
  *   The file. Its texts are copied.
  * @param struct provenance_error *error
@@ -154,8 +160,8 @@ enum provenance_status provenance_files_read(struct provenance_files *files, con
  * @return enum provenance_status
  *   PROVENANCE_OK when the list has the file. PROVENANCE_FILE_CHANGED when it has the path with
  *   another SHA-256. PROVENANCE_WRONG_FORM for a text that a record can't hold,
- *   PROVENANCE_NO_MEMORY, and PROVENANCE_BAD_ARGUMENT for a file, a path, a role or a SHA-256 that
- *   is NULL. After every answer but PROVENANCE_OK the list is as it was.
+ *   PROVENANCE_NO_MEMORY, and PROVENANCE_BAD_ARGUMENT for a list, a file, a path, a role or a
+ *   SHA-256 that is NULL. After every answer but PROVENANCE_OK the list is as it was.
  */
 enum provenance_status provenance_files_add(struct provenance_files *files, const struct provenance_file *file, struct provenance_error *error);
 
@@ -164,7 +170,7 @@ enum provenance_status provenance_files_add(struct provenance_files *files, cons
  * from the text.
  *
  * @param struct provenance_files *files
- *   The list, or NULL when nobody asks for it.
+ *   The list.
  * @param const struct provenance_file *file
  *   The path, the role and the note of the file. Its SHA-256 isn't read, and may be NULL.
  * @param const char *text

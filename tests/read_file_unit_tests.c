@@ -376,18 +376,23 @@ static size_t check_reading(struct provenance_files *files) {
   struct provenance_request request = {.path = PRICES_PATH, .role = "training", .reader = count_bytes, .context = &job};
   struct provenance_error error = test_errors_spoil();
   enum provenance_status status = provenance_files_read(NULL, &request, &error);
-  size_t failure_count = test_errors_report("provenance_files_read()", "no list", status, &error, &nothing);
-  failure_count += unit_test_size("provenance_files_read(): the bytes that the reader gets", job.byte_count, sizeof(PRICES_TEXT) - 1);
+  const struct provenance_error no_list = {.status = PROVENANCE_BAD_ARGUMENT, .part = PROVENANCE_PART_LIST};
+  size_t failure_count = test_errors_report("provenance_files_read()", "no list", status, &error, &no_list);
+  failure_count += unit_test_size("provenance_files_read(): calls of the reader without a list", job.call_count, 0);
+  error = test_errors_spoil();
+  status = provenance_files_read(NULL, NULL, &error);
+  failure_count += test_errors_report("provenance_files_read()", "nothing at all", status, &error, &no_list);
   error = test_errors_spoil();
   status = provenance_files_read(files, &request, &error);
   failure_count += test_errors_report("provenance_files_read()", "a file", status, &error, &nothing);
+  failure_count += unit_test_size("provenance_files_read(): the bytes that the reader gets", job.byte_count, sizeof(PRICES_TEXT) - 1);
   request.reader = read_one_byte;
   status = provenance_files_read(files, &request, NULL);
   failure_count += unit_test_report("provenance_files_read()", "a reader that stops early", status == PROVENANCE_OK);
   request.reader = NULL;
   status = provenance_files_read(files, &request, NULL);
   failure_count += unit_test_report("provenance_files_read()", "no reader", status == PROVENANCE_OK);
-  failure_count += unit_test_size("provenance_files_read(): calls of the reader", job.call_count, 3);
+  failure_count += unit_test_size("provenance_files_read(): calls of the reader", job.call_count, 2);
 
   // Who replaces a file leaves the bytes of the opened one as they are.
   request.reader = replace_file;
