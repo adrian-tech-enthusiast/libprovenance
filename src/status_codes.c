@@ -26,7 +26,7 @@ const char* provenance_status_text(enum provenance_status status) {
     case PROVENANCE_OK:
       return "It worked.";
     case PROVENANCE_BAD_ARGUMENT:
-      return "An argument of the call is wrong.";
+      return "The call is wrong: a pointer is NULL, a limit is 0, or a value is none of its enum.";
     case PROVENANCE_NO_MEMORY:
       return "There is not enough memory.";
     case PROVENANCE_TOO_LARGE:
